@@ -1,63 +1,110 @@
-# BeauTime — Aplikasi Booking & Antrean Salon Kecantikan
+# BeauTime
 
-**BeauTime** merupakan aplikasi mobile berbasis Android yang dirancang untuk membantu pengelolaan operasional reservasi dan antrean salon kecantikan secara digital[cite: 3]. Aplikasi ini memiliki dua jenis pengguna, yaitu **Admin (Stylist)** dan **Pelanggan**[cite: 3]. Admin dapat mengelola data layanan perawatan, mengatur ketersediaan jadwal operasional, serta memantau dan memperbarui status reservasi[cite: 3]. Sementara itu, Pelanggan dapat melihat katalog layanan salon, mencari slot waktu yang kosong, melakukan *booking* perawatan, membatalkan pesanan, serta mengunduh dan membaca e-tiket antrean secara lokal[cite: 3]. Aplikasi ini dikembangkan menggunakan Kotlin dan Jetpack Compose untuk memudahkan pengelolaan antrean salon secara lebih efektif dan terstruktur, sekaligus menghemat waktu pelanggan agar tidak perlu mengantre lama di lokasi[cite: 3].
+**Aplikasi Booking dan Antrean Salon Kecantikan**
 
-## Identitas Mahasiswa
-* **Nama:** `<Rara Andini Batrisyia>`
-* **NIM:** `<20240140152>`
-* **Kelas:** E
-* **Topik Proyek:** UMKM
-* **Mata Kuliah:** Pengembangan Aplikasi Mobile (PAM) 2026
+BeauTime adalah aplikasi Android untuk UMKM salon kecantikan. Pelanggan dapat memilih perawatan, memesan jadwal, dan memperoleh nomor antrean sebelum datang ke salon. E-tiket PDF yang sudah disimpan bisa dibuka tanpa internet. Pembayaran dilakukan langsung di salon.
 
----
+[Repositori Android](https://github.com/Raraandini/0152_BeauTime) · [Repositori REST API](https://github.com/Raraandini/0152_API_BeauTime) · [Riwayat commit Android](https://github.com/Raraandini/0152_BeauTime/commits/master/)
 
-## Rancangan Arsitektur & Teknologi
-* **Bahasa & UI:** Kotlin Native & 100% Jetpack Compose (Deklaratif, tanpa XML)
-* **Arsitektur:** MVVM (*Model-View-ViewModel*)
-* **Navigasi:** Navigator Compose (Multi-page app)
-* **Backend:** Web API menggunakan Script PHP (REST API JSON)
-* **Basis Data:** RDBMS MySQL *(tanpa Room Database)*
-* **Keamanan & Otorisasi:** JWT (*Access Token* & *Refresh Token*) + *Role-based UI*
-* **Penyimpanan Lokal:** *File Storage* Android (Simpan & Baca E-Tiket `.pdf`/`.txt`)
+## 1. Identitas Mahasiswa
 
----
+| Keterangan | Data |
+| --- | --- |
+| Nama | Rara Andini Batrisyia |
+| NIM | 20240140152 |
+| Kelas | E |
+| Mata kuliah | Pengembangan Aplikasi Mobile (PAM) 2026 |
+| Topik | UMKM salon kecantikan |
 
-## Rancangan Peran Pengguna (2 Role)
-1. **Admin (Stylist):** Mengelola layanan perawatan (CRUDS), mengatur slot jadwal operasional (CRUDS), melihat seluruh antrean harian, mencari data *booking*, serta memperbarui status reservasi (`Menunggu` / `Selesai`).
-2. **Pelanggan (User):** Melihat & mencari katalog layanan, mencari slot jadwal kosong, membuat *booking* perawatan, membatalkan pesanan sebelum jadwal tiba, serta mengunduh dan membaca E-Tiket reservasi secara lokal.
+## 2. Rancangan Fitur dan Hak Akses
 
----
+Acuan pengembangan adalah SRS BeauTime versi 0.1, 21 November 2026. CRUDS mencakup operasi tambah, lihat, ubah, hapus, dan cari.
 
-## Rancangan Basis Data (4 Entitas Utama Berelasi)
-1. **`User`**: Menyimpan data akun Admin (Stylist) dan Pelanggan (`id_user`, `nama`, `email`, `password`, `role`).
-2. **`Layanan_Treatment`**: Menyimpan katalog menu perawatan salon seperti *Hair Spa, Nail Art, Facial* (`id_layanan`, `nama_layanan`, `deskripsi`, `harga`, `durasi`).
-3. **`Jadwal_Tersedia`**: Menyimpan slot tanggal dan jam operasional salon (`id_jadwal`, `tanggal`, `jam_mulai`, `jam_selesai`, `status`).
-4. **`Booking_Reservasi`**: Menyimpan transaksi antrean yang menghubungkan `User`, `Layanan_Treatment`, dan `Jadwal_Tersedia` (`id_booking`, `id_user`, `id_layanan`, `id_jadwal`, `nomor_antrean`, `status_booking`).
+| Fitur | Admin (Stylist) | Pelanggan |
+| --- | --- | --- |
+| Akun dan sesi | Masuk, mengakses dasbor admin, dan keluar | Mendaftar, masuk, mengakses beranda pelanggan, dan keluar |
+| Layanan perawatan | Mengelola katalog layanan dengan CRUDS | Melihat detail layanan dan mencari berdasarkan nama |
+| Jadwal operasional | Membuat, melihat, mengubah, menutup atau menghapus slot, serta mencari jadwal berdasarkan tanggal | Memilih tanggal dan melihat jam yang tersedia |
+| Reservasi dan antrean | Melihat semua antrean, mencari nama pelanggan atau nomor antrean, dan memperbarui status | Memesan layanan, menerima nomor antrean, melihat dan mencari riwayat pribadi, serta membatalkan reservasi sesuai ketentuan |
+| E-tiket | — | Menyimpan PDF ke memori internal serta membuka daftar dan isi tiket tanpa internet |
 
----
+### Alur Reservasi
 
-## Status Pengembangan Fitur
-- [x] Inisialisasi Repositori & Rancangan Proyek (`README.md`)
-- [ ] Perancangan Skema Database MySQL (4 Entitas Relasional
-- [ ] Pembuatan Web API PHP (Auth JWT + Endpoint CRUDS)
-- [ ] Setup Proyek Jetpack Compose, MVVM & Navigator Compose
-- [ ] Fitur Autentikasi (Register, Login, Refresh Token & Role-based UI)
-- [ ] Fitur CRUDS Layanan Perawatan (`Layanan_Treatment`)
-- [ ] Fitur CRUDS Jadwal Operasional (`Jadwal_Tersedia`)
-- [ ] Fitur CRUDS Booking & Antrean (`Booking_Reservasi`)
-- [ ] Fitur Simpan & Baca E-Tiket Lokal (*File Storage*)
-- [ ] Pengujian Keseluruhan & Perbaikan Bug
+1. Admin membuka slot jadwal. Pelanggan memilih layanan, tanggal, dan jam yang tersedia.
+2. Server memeriksa ketersediaan slot dan menyimpan reservasi dalam satu transaksi untuk mencegah pemesanan ganda.
+3. Setelah pesanan dikonfirmasi, pelanggan menerima nomor antrean. Admin memperbarui status dari `Menunggu` menjadi `Diproses`, lalu `Selesai`.
+4. Pelanggan hanya dapat membatalkan reservasi miliknya yang masih berstatus `Menunggu` sebelum jadwal dimulai. Reservasi yang dibatalkan berstatus `Dibatalkan`.
+5. Pelanggan dapat menyimpan e-tiket PDF berisi nomor antrean, nama pelanggan, layanan, tanggal, jam, dan status reservasi. Aplikasi menampilkan pesan saat penyimpanan atau pembacaan berkas berhasil maupun gagal.
 
----
+## 3. Arsitektur dan Teknologi
 
-## Laporan Progres Mingguan (1 Update / Minggu)
+| Komponen | Teknologi |
+| --- | --- |
+| Platform | Kotlin, Android 8.0 (API 26) atau lebih baru |
+| Antarmuka | Jetpack Compose dan Material 3 tanpa layout XML |
+| Navigasi | Navigation Compose |
+| Arsitektur | MVVM dengan ViewModel dan Repository |
+| Jaringan | Retrofit, OkHttp, Gson |
+| Sesi | DataStore dan JWT (access token dan refresh token) |
+| Backend | REST API PHP native, PDO, MySQL |
+| E-tiket | Berkas PDF di penyimpanan internal Android |
 
-| Minggu | Tanggal | Fokus Progres Mingguan | Status |
-| :--- | :--- | :--- | :--- |
-| **Minggu 1** | 21 Nov 2026 | Inisialisasi repositori GitHub dan penyusunan rancangan aplikasi, role, entitas data, serta daftar fitur pada `README.md`. | Selesai |
-| **Minggu 2** | `TBD` | Pembuatan struktur database MySQL (4 entitas berelasi) dan dasar Web API PHP. | Rencana |
-| **Minggu 3** | `TBD` | Penyelesaian Web API PHP (Autentikasi JWT Access/Refresh Token dan endpoint CRUDS). | Rencana |
-| **Minggu 4** | `TBD` | Inisialisasi proyek Android Studio (Jetpack Compose, MVVM, Navigator Compose) & halaman Login/Register. | Rencana |
-| **Minggu 5** | `TBD` | Implementasi fitur CRUDS `Layanan_Treatment` dan `Jadwal_Tersedia`. | Rencana |
-| **Minggu 6** | `TBD` | Implementasi fitur CRUDS `Booking_Reservasi` dan simpan/baca E-Tiket lokal. | Rencana |
-| **Minggu 7** | `TBD` | Pengujian alur aplikasi, validasi form, *polishing* UI Compose, dan finalisasi dokumentasi. | Rencana |
+Dalam MVVM, View menampilkan data, ViewModel mengelola keadaan layar, dan Repository mengakses data. Aplikasi tidak menggunakan Room.
+
+Server memeriksa JWT dan hak akses pengguna pada setiap permintaan yang dilindungi. Aplikasi memperbarui access token secara otomatis dengan refresh token dan menghapus token lokal saat pengguna keluar.
+
+## 4. Struktur Basis Data
+
+Basis data MySQL `beautime_db` memiliki empat tabel utama.
+
+| Tabel | Kunci utama | Kolom lainnya |
+| --- | --- | --- |
+| `user` | `id_user` | `nama`, `email`, `password_hash`, `no_hp`, `role`, `refresh_token` |
+| `layanan_treatment` | `id_layanan` | `nama_layanan`, `deskripsi`, `harga`, `durasi_menit` |
+| `jadwal_tersedia` | `id_jadwal` | `tanggal`, `jam_mulai`, `jam_selesai`, `status_tersedia` |
+| `booking_reservasi` | `id_booking` | `id_user`, `id_layanan`, `id_jadwal`, `nomor_antrean`, `status_booking`, `created_at` |
+
+Setiap baris `booking_reservasi` menghubungkan satu pelanggan, satu layanan, dan satu slot melalui tiga kunci asing. Kolom `nomor_antrean` bersifat unik. Kolom `created_at` digunakan untuk mengurutkan riwayat reservasi.
+
+## 5. Status Pengembangan Android
+
+Daftar ini mengikuti commit frontend hingga 23 Desember 2026.
+
+- [x] Inisialisasi repositori dan dokumentasi awal
+- [x] Konfigurasi Gradle, Jetpack Compose, dan jaringan
+- [x] Model data pelanggan dan reservasi
+- [x] Antarmuka REST API dengan Retrofit
+- [ ] Integrasi Repository, ViewModel, dan navigasi sesuai peran
+- [ ] Registrasi, login, pembaruan sesi otomatis, dan logout
+- [ ] Pengelolaan dan pencarian layanan perawatan
+- [ ] Pengelolaan jadwal dan pemilihan jam yang tersedia
+- [ ] Reservasi, riwayat, pembatalan, dan pembaruan status antrean
+- [ ] Penyimpanan dan pembacaan e-tiket PDF secara luring
+- [ ] Pengujian kedua peran, pemesanan ganda, dan gangguan koneksi
+
+## 6. Progres Mingguan Pertemuan 9–16
+
+### Rencana Kerja
+
+| Pertemuan | Fokus |
+| :---: | --- |
+| 9 | Rancangan aplikasi, peran pengguna, dan entitas data |
+| 10 | Skema MySQL dan koneksi REST API |
+| 11 | Autentikasi JWT dan operasi CRUDS pada API |
+| 12 | Konfigurasi Android, navigasi, login, dan registrasi |
+| 13 | Integrasi katalog layanan dan jadwal operasional |
+| 14 | Reservasi, antrean, dan e-tiket PDF |
+| 15 | Pengujian kedua peran, validasi formulir, dan penanganan kesalahan |
+| 16 | Perbaikan aplikasi, dokumentasi akhir, dan persiapan demo |
+
+### Realisasi Berdasarkan Tanggal
+
+#### 21 November 2026 — Rancangan awal
+
+- **Dokumentasi proyek** — Menentukan peran pengguna, empat entitas data, teknologi, dan rencana fitur dalam [README awal `dec429e`](https://github.com/Raraandini/0152_BeauTime/commit/dec429e).
+
+#### 23 Desember 2026 — Konfigurasi Android dan REST API
+
+- **Konfigurasi proyek** — Menyiapkan Gradle, Jetpack Compose, izin internet, dan akses emulator ke server lokal melalui `10.0.2.2` pada versi debug.
+- **Model data** — Menambahkan `PelangganUi.kt` untuk data pelanggan, layanan, jadwal, dan reservasi.
+- **Layanan API** — Mendefinisikan antarmuka Retrofit di `ApiService.kt` untuk berkomunikasi dengan backend PHP.
