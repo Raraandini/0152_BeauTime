@@ -108,3 +108,17 @@ Daftar ini mengikuti commit frontend hingga 23 Desember 2026.
 - **Konfigurasi proyek** — Menyiapkan Gradle, Jetpack Compose, izin internet, dan akses emulator ke server lokal melalui `10.0.2.2` pada versi debug.
 - **Model data** — Menambahkan `PelangganUi.kt` untuk data pelanggan, layanan, jadwal, dan reservasi.
 - **Layanan API** — Mendefinisikan antarmuka Retrofit di `ApiService.kt` untuk berkomunikasi dengan backend PHP.
+
+### 24 Desember 2026 — Implementasi DataStore, Repository, ViewModel, dan Identitas Visual
+
+- **Penyimpanan Sesi Pengguna (`SimpanSesi.kt`)**
+  Mengimplementasikan DataStore Preferences untuk mengelola penyimpanan sesi autentikasi pengguna, termasuk access token dan refresh token.
+
+- **Integrasi REST API (`RepositoriBeauTime.kt`)**
+  Mengimplementasikan lapisan Repository sebagai penghubung antara ViewModel dan REST API PHP menggunakan Retrofit untuk mengelola pertukaran data aplikasi.
+
+- **Implementasi Arsitektur MVVM (`PelangganViewModel.kt`)**
+  Mengimplementasikan ViewModel untuk mengelola state antarmuka dan logika fitur pelanggan, meliputi pengelolaan data layanan, jadwal, reservasi, dan profil pengguna.
+
+- **Pengaturan Identitas Visual (`Color.kt`)**
+  Mendefinisikan palet warna aplikasi BeauTime dengan nuansa cokelat, krem, dan warna pendukung untuk menjaga konsistensi tampilan antarmuka berbasis Jetpack Compose.
