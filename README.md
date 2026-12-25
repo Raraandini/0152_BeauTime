@@ -122,3 +122,20 @@ Daftar ini mengikuti commit frontend hingga 23 Desember 2026.
 
 - **Pengaturan Identitas Visual (`Color.kt`)**
   Mendefinisikan palet warna aplikasi BeauTime dengan nuansa cokelat, krem, dan warna pendukung untuk menjaga konsistensi tampilan antarmuka berbasis Jetpack Compose.
+
+
+#### 25 Desember 2026 — Tema Aplikasi, Komponen UI, dan Autentikasi
+
+- **Pengaturan Tipografi** — Menambahkan konfigurasi tipografi pada `Type.kt` untuk mengatur ukuran, ketebalan, dan gaya teks agar konsisten di seluruh halaman aplikasi.
+- **Implementasi Tema Material 3** — Menerapkan palet warna dan tipografi melalui `Theme.kt` sesuai dengan identitas visual aplikasi BeauTime.
+- **Komponen Antarmuka** — Membuat komponen yang dapat digunakan kembali melalui `BeauTimeComponent.kt`, meliputi panel, judul, indikator status, pencarian, format harga Rupiah, dan dialog konfirmasi.
+- **Halaman Autentikasi** — Mengembangkan halaman login dan registrasi pengguna menggunakan Jetpack Compose melalui `AuthScreen.kt` dengan formulir masukan pengguna.
+
+**Pengujian Fungsional pada Emulator**
+
+- Menguji validasi formulir layanan terhadap kolom kosong, harga nol, dan durasi nol.
+- Menguji operasi tambah, lihat, ubah, hapus, dan pencarian layanan perawatan.
+- Menguji validasi jam operasional serta penambahan dan perubahan jadwal.
+- Menguji reservasi pelanggan hingga memperoleh nomor antrean secara otomatis.
+- Menguji pencarian reservasi berdasarkan nama pelanggan dan nomor antrean.
+- Menguji pembaruan status reservasi oleh Admin serta kesesuaian status pada halaman Pelanggan.
