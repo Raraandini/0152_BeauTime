@@ -139,3 +139,11 @@ Daftar ini mengikuti commit frontend hingga 23 Desember 2026.
 - Menguji reservasi pelanggan hingga memperoleh nomor antrean secara otomatis.
 - Menguji pencarian reservasi berdasarkan nama pelanggan dan nomor antrean.
 - Menguji pembaruan status reservasi oleh Admin serta kesesuaian status pada halaman Pelanggan.
+
+#### 26 Desember 2026 — E-Tiket, Profil, Antrean, dan Reservasi
+
+- **Pengelolaan PDF** — Menambahkan `PengelolaETiket.kt` untuk menyimpan, membaca, dan mendata e-tiket di penyimpanan internal perangkat.
+- **Halaman E-Tiket** — Menampilkan antrean aktif, daftar PDF tersimpan, dan pratinjau tiket tanpa koneksi internet melalui `EtiketScreen.kt`.
+- **Profil Pengguna** — Menampilkan identitas, peran, dan tombol keluar akun pada `ProfilScreen.kt`.
+- **Manajemen Antrean** — Menambahkan pencarian dan filter status pada `AntreanScreen.kt`. Admin dapat memperbarui status antrean, sedangkan pelanggan dapat membatalkan reservasinya sesuai ketentuan.
+- **Dialog Reservasi** — Menambahkan kalender dan pilihan jam yang tersedia sesuai durasi layanan pada `DialogReservasi.kt`.
