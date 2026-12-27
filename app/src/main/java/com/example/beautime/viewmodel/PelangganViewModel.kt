@@ -406,6 +406,13 @@ class PelangganViewModel(
         pesan = repo.cek()
     }
 
+    // Digunakan saat registrasi dan saat pelanggan mengubah profil.
+    private val polaNomorHp = Regex("[+]?[0-9]{10,15}")
+
+    fun nomorHpValid(hp: String): Boolean {
+        return polaNomorHp.matches(hp.trim())
+    }
+
     // Login dan registrasi
     fun autentikasi(
         daftar: Boolean,
@@ -431,10 +438,8 @@ class PelangganViewModel(
             nama.trim().length !in 1..100 ->
                 "Nama wajib diisi, maksimal 100 karakter."
 
-            !hp.trim().matches(
-                Regex("[+]?[0-9]{8,15}")
-            ) ->
-                "Periksa nomor HP."
+            !nomorHpValid(hp) ->
+                "Nomor HP harus terdiri dari 10–15 digit dan boleh diawali +."
 
             sandi.length < 6 ||
                     sandi.toByteArray().size > 72 ->

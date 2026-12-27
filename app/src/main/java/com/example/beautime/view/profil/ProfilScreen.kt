@@ -70,6 +70,8 @@ fun ProfilScreen(
                 )
             }
 
+            val hpValid = vm.nomorHpValid(hp)
+
             // Form edit profil
             Panel {
 
@@ -104,17 +106,23 @@ fun ProfilScreen(
                         Text("Nomor HP")
                     },
 
+                    isError = hp.isNotEmpty() && !hpValid,
                     singleLine = true
                 )
+
+                if (hp.isNotEmpty() && !hpValid) {
+                    Text(
+                        text = "Nomor HP harus terdiri dari 10–15 digit dan boleh diawali +.",
+                        color = Red
+                    )
+                }
 
                 Button(
 
                     enabled =
                         !vm.sibuk &&
                                 nama.trim().length in 1..100 &&
-                                hp.trim().matches(
-                                    Regex("[+]?[0-9]{8,15}")
-                                ),
+                                hpValid,
 
                     onClick = {
 
@@ -133,8 +141,8 @@ fun ProfilScreen(
                     modifier = Modifier.fillMaxWidth(),
 
                     shape = sudut
-
                 ) {
+
 
                     Text("Simpan Profil")
                 }
@@ -182,7 +190,6 @@ fun ProfilScreen(
             "Keluar",
 
             { konfirmasi = false }
-
         ) {
 
             konfirmasi = false
