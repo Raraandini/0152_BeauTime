@@ -70,17 +70,25 @@ Setiap baris `booking_reservasi` menghubungkan satu pelanggan, satu layanan, dan
 
 Daftar ini mengikuti commit frontend hingga 23 Desember 2026.
 
-- [x] Inisialisasi repositori dan dokumentasi awal
-- [x] Konfigurasi Gradle, Jetpack Compose, dan jaringan
-- [x] Model data pelanggan dan reservasi
-- [x] Antarmuka REST API dengan Retrofit
-- [ ] Integrasi Repository, ViewModel, dan navigasi sesuai peran
-- [ ] Registrasi, login, pembaruan sesi otomatis, dan logout
-- [ ] Pengelolaan dan pencarian layanan perawatan
-- [ ] Pengelolaan jadwal dan pemilihan jam yang tersedia
-- [ ] Reservasi, riwayat, pembatalan, dan pembaruan status antrean
-- [ ] Penyimpanan dan pembacaan e-tiket PDF secara luring
-- [ ] Pengujian kedua peran, pemesanan ganda, dan gangguan koneksi
+## 5. Status Pengembangan Android
+
+**Pembaruan 27 Desember 2026**
+
+- [x] Konfigurasi proyek Android dan Jetpack Compose
+- [x] Model data, Retrofit, Repository, dan ViewModel
+- [x] Penyimpanan sesi pengguna menggunakan DataStore
+- [x] Tema Material 3 dan komponen antarmuka
+- [x] Halaman login dan registrasi
+- [x] Pengelolaan PDF dan halaman arsip E-Tiket
+- [x] Halaman profil dan logout
+- [x] Halaman antrean dengan pencarian dan filter status
+- [x] Dialog reservasi dengan pemilihan tanggal dan jam
+- [x] Aset gambar dan halaman beranda
+- [x] Navigasi berdasarkan peran Admin dan Pelanggan
+- [x] Integrasi MainActivity dengan navigasi aplikasi
+- [x] Penyesuaian validasi nomor HP, email, dan kata sandi
+- [ ] Penyempurnaan notifikasi operasi E-Tiket
+- [ ] Pengujian fungsional akhir sesuai SRS
 
 ## 6. Progres Mingguan Pertemuan 9–16
 
@@ -147,3 +155,12 @@ Daftar ini mengikuti commit frontend hingga 23 Desember 2026.
 - **Profil Pengguna** — Menampilkan identitas, peran, dan tombol keluar akun pada `ProfilScreen.kt`.
 - **Manajemen Antrean** — Menambahkan pencarian dan filter status pada `AntreanScreen.kt`. Admin dapat memperbarui status antrean, sedangkan pelanggan dapat membatalkan reservasinya sesuai ketentuan.
 - **Dialog Reservasi** — Menambahkan kalender dan pilihan jam yang tersedia sesuai durasi layanan pada `DialogReservasi.kt`.
+
+#### 27 Desember 2026 — Beranda, Navigasi, dan Validasi Pengguna
+
+- **Aset aplikasi** — Menambahkan gambar `beautime_salon.png` sebagai aset visual aplikasi.
+- **Halaman beranda** — Mengimplementasikan katalog layanan, informasi antrean aktif, serta pengelolaan layanan dan jadwal operasional melalui `HomePelangganScreen.kt`.
+- **Navigasi aplikasi** — Mengatur perpindahan halaman berdasarkan status autentikasi dan peran pengguna melalui `HostNavigasi.kt`.
+- **Aktivitas utama** — Mengintegrasikan tema BeauTime dan sistem navigasi melalui `MainActivity.kt`.
+- **Validasi nomor HP** — Menyesuaikan validasi registrasi dan pembaruan profil dengan ketentuan backend sebanyak 10–15 digit dengan awalan `+` opsional.
+- **Validasi autentikasi** — Menyempurnakan validasi email maksimal 100 karakter serta kata sandi minimal 6 karakter dan maksimal 72 byte sesuai ketentuan SRS dan backend.
