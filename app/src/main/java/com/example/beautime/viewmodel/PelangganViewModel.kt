@@ -427,6 +427,12 @@ class PelangganViewModel(
 
         val salah = when {
 
+            mail.isBlank() ->
+                "Email wajib diisi."
+
+            mail.length > 100 ->
+                "Email maksimal 100 karakter."
+
             !Patterns.EMAIL_ADDRESS.matcher(mail).matches() ->
                 "Format email tidak valid."
 
@@ -441,9 +447,11 @@ class PelangganViewModel(
             !nomorHpValid(hp) ->
                 "Nomor HP harus terdiri dari 10–15 digit dan boleh diawali +."
 
-            sandi.length < 6 ||
-                    sandi.toByteArray().size > 72 ->
-                "Minimal 6 karakter, maksimal 72 byte."
+            sandi.codePointCount(0, sandi.length) < 6 ->
+                "Kata sandi minimal 6 karakter."
+
+            sandi.toByteArray(Charsets.UTF_8).size > 72 ->
+                "Kata sandi maksimal 72 byte."
 
             sandi != ulang ->
                 "Konfirmasi kata sandi berbeda."
