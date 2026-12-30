@@ -46,7 +46,10 @@ private fun validasiAuth(
         nama = when {
             !daftar -> null
             nama.isBlank() -> "Nama lengkap wajib diisi."
-            nama.trim().length > 100 -> "Nama lengkap maksimal 100 karakter."
+            nama.trim().length > 100 ->
+                "Nama lengkap maksimal 100 karakter."
+            !Regex("""\p{L}+(?: +\p{L}+)*""").matches(nama.trim()) ->
+                "Nama lengkap hanya boleh berisi huruf dan spasi."
             else -> null
         },
         hp = when {

@@ -80,6 +80,9 @@ fun ProfilScreen(
                 namaBersih.codePointCount(0, namaBersih.length) > 100 ->
                     "Nama lengkap maksimal 100 karakter."
 
+                !Regex("""\p{L}+(?: +\p{L}+)*""").matches(namaBersih) ->
+                    "Nama lengkap hanya boleh berisi huruf dan spasi."
+
                 else -> null
             }
 

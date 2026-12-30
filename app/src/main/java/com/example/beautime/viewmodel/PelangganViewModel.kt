@@ -549,6 +549,9 @@ class PelangganViewModel(
             nama.trim().length !in 1..100 ->
                 "Nama wajib diisi, maksimal 100 karakter."
 
+            !Regex("""\p{L}+(?: +\p{L}+)*""").matches(nama.trim()) ->
+                "Nama lengkap hanya boleh berisi huruf dan spasi."
+
             !nomorHpValid(hp) ->
                 "Nomor HP harus terdiri dari 10–15 digit dan boleh diawali +."
 
