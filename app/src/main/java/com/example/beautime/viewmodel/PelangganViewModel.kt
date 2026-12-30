@@ -39,6 +39,23 @@ class PelangganViewModel(
 
     private var generasi = 0L
 
+    var koneksiBermasalah by mutableStateOf(false)
+        private set
+
+    private fun catatGangguan(e: Exception) {
+        koneksiBermasalah = true
+        pesanSinkron = when {
+            e is IOException -> "Server tidak dapat dijangkau. Data terakhir ditampilkan."
+            e is GagalApi && e.kode >= 500 -> "Server sedang bermasalah. Data terakhir ditampilkan."
+            else -> "Data belum sinkron. Pembaruan akan dicoba kembali."
+        }
+    }
+
+    private fun pulih() {
+        koneksiBermasalah = false
+        pesanSinkron = ""
+    }
+
     var pesanSinkron by mutableStateOf("")
         private set
 
@@ -86,7 +103,7 @@ class PelangganViewModel(
 
     private fun bersih() {
 
-        pesanSinkron = ""
+        pulih()
         reservasi = null
         filterAdmin = null
         akun = null
@@ -125,6 +142,7 @@ class PelangganViewModel(
 
             } catch (e: Exception) {
 
+                if (e is IOException || (e is GagalApi && e.kode >= 500)) catatGangguan(e)
                 val info = when (e) {
 
                     is GagalApi ->
@@ -182,6 +200,17 @@ class PelangganViewModel(
                 akun?.id_user == pengguna.id_user && akun?.role == pengguna.role
 
         try {
+            if (koneksiBermasalah) {
+                val profil = repo.profil()
+                if (!masihSama()) return
+                if (profil.id_user != pengguna.id_user || profil.role != pengguna.role) {
+                    throw SesiHabis()
+                }
+                val katalog = repo.layanan()
+                if (!masihSama()) return
+                akun = profil
+                layanan = katalog
+            }
             val semua = repo.booking()
             if (!masihSama()) return
             if (pengguna.role == "pelanggan" && semua.any { it.id_user == null }) {
@@ -205,7 +234,7 @@ class PelangganViewModel(
                     reservasi = FormReservasi(form.layanan, hari, baru)
                 }
             }
-            if (masihSama()) pesanSinkron = ""
+            if (masihSama()) pulih()
         } catch (e: CancellationException) {
             throw e
         } catch (e: SesiHabis) {
@@ -215,7 +244,7 @@ class PelangganViewModel(
             }
         } catch (e: Exception) {
             if (masihSama()) {
-                pesanSinkron = "Pembaruan otomatis gagal. Data terakhir ditampilkan."
+                catatGangguan(e)
             }
         }
     }
@@ -247,6 +276,7 @@ class PelangganViewModel(
                     throw e
                 }
 
+                catatGangguan(e)
                 gagal.add(
                     nama + if (e is GagalApi) {
                         " (${e.message})"
@@ -292,6 +322,17 @@ class PelangganViewModel(
             }
         }
 
+        if (gagal.isEmpty()) {
+            val form = reservasi
+            val hari = form?.hari
+            if (form != null && hari != null) {
+                ambil("pilihan jam") {
+                    val jam = repo.jamTersedia(hari, form.layanan)
+                    reservasi = FormReservasi(form.layanan, hari, jam)
+                }
+            }
+            if (gagal.isEmpty()) pulih()
+        }
         if (gagal.isNotEmpty()) {
 
             pesan += " Gagal memuat ${
@@ -388,6 +429,10 @@ class PelangganViewModel(
         id: Int
     ) = kerja {
 
+        if (koneksiBermasalah) {
+            pesan = "Tunggu hingga data kembali sinkron."
+            return@kerja
+        }
         val r = reservasi
             ?: return@kerja
 
@@ -444,6 +489,7 @@ class PelangganViewModel(
 
         } catch (e: IOException) {
 
+            catatGangguan(e)
             reservasi = null
 
             pesan = "Hasil pemesanan belum diketahui. " +
@@ -548,6 +594,10 @@ class PelangganViewModel(
 
     // Membatalkan reservasi milik pelanggan setelah validasi ulang.
     fun batalkanReservasi(id: Int, berhasil: () -> Unit) = kerja {
+        if (koneksiBermasalah) {
+            pesan = "Tunggu hingga data kembali sinkron."
+            return@kerja
+        }
         val pengguna = akun
         val r = antrean.find { it.id_booking == id }
         if (pengguna == null || pengguna.role != "pelanggan" || r == null ||
@@ -565,6 +615,7 @@ class PelangganViewModel(
             if (e.kode in listOf(404, 409)) bacaData()
             return@kerja
         } catch (e: IOException) {
+            catatGangguan(e)
             pesan = "Hasil pembatalan belum diketahui. Muat ulang Antrean sebelum mencoba lagi."
             bacaData()
             return@kerja

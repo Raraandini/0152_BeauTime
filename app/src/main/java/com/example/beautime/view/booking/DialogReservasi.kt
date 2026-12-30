@@ -472,7 +472,7 @@ fun DialogReservasi(
             Button(
 
                 enabled = pilihan != null &&
-                        !vm.sibuk,
+                        !vm.sibuk && !vm.koneksiBermasalah,
 
                 shape = sudut,
 

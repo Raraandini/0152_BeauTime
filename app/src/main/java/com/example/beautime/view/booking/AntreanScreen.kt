@@ -82,7 +82,12 @@ fun AntreanScreen(
         }
 
         if (vm.pesanSinkron.isNotBlank()) {
-            item { Kecil(vm.pesanSinkron, Red) }
+            item {
+                Kecil(vm.pesanSinkron, Red)
+                TextButton(enabled = !vm.sibuk, onClick = vm::muat) {
+                    Text("Coba lagi")
+                }
+            }
         }
 
         if (hasil.isEmpty()) {
@@ -232,7 +237,7 @@ fun AntreanScreen(
             },
             confirmButton = {
                 TextButton(
-                    enabled = !vm.sibuk && bolehBatal,
+                    enabled = !vm.sibuk && !vm.koneksiBermasalah && bolehBatal,
                     onClick = {
                         vm.batalkanReservasi(r.id_booking) { batal = null }
                     }
