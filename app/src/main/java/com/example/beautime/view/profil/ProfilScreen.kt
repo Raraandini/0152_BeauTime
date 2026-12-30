@@ -70,7 +70,30 @@ fun ProfilScreen(
                 )
             }
 
-            val hpValid = vm.nomorHpValid(hp)
+            val namaBersih = nama.trim()
+            val hpBersih = hp.trim()
+
+            val pesanNama = when {
+                namaBersih.isEmpty() ->
+                    "Nama lengkap wajib diisi."
+
+                namaBersih.codePointCount(0, namaBersih.length) > 100 ->
+                    "Nama lengkap maksimal 100 karakter."
+
+                else -> null
+            }
+
+            val pesanHp = when {
+                hpBersih.isEmpty() ->
+                    "Nomor HP wajib diisi."
+
+                !vm.nomorHpValid(hpBersih) ->
+                    "Gunakan 10–15 digit. Tanda + boleh di awal."
+
+                else -> null
+            }
+
+            val bisaSimpan = !vm.sibuk && pesanNama == null && pesanHp == null
 
             // Form edit profil
             Panel {
@@ -90,6 +113,11 @@ fun ProfilScreen(
                         Text("Nama lengkap")
                     },
 
+                    isError = pesanNama != null,
+                    supportingText = if (pesanNama != null) {
+                        { Text(text = pesanNama, color = Red) }
+                    } else null,
+
                     singleLine = true
                 )
 
@@ -106,23 +134,17 @@ fun ProfilScreen(
                         Text("Nomor HP")
                     },
 
-                    isError = hp.isNotEmpty() && !hpValid,
+                    isError = pesanHp != null,
+                    supportingText = if (pesanHp != null) {
+                        { Text(text = pesanHp, color = Red) }
+                    } else null,
+
                     singleLine = true
                 )
 
-                if (hp.isNotEmpty() && !hpValid) {
-                    Text(
-                        text = "Nomor HP harus terdiri dari 10–15 digit dan boleh diawali +.",
-                        color = Red
-                    )
-                }
-
                 Button(
 
-                    enabled =
-                        !vm.sibuk &&
-                                nama.trim().length in 1..100 &&
-                                hpValid,
+                    enabled = bisaSimpan,
 
                     onClick = {
 
@@ -131,9 +153,9 @@ fun ProfilScreen(
                             "ubah",
 
                             mapOf(
-                                "nama" to nama.trim(),
+                                "nama" to namaBersih,
                                 "email" to pengguna.email,
-                                "no_hp" to hp.trim()
+                                "no_hp" to hpBersih
                             )
                         )
                     },
