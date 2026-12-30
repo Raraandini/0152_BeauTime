@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.beautime.modeldata.ReservasiUi
 import com.example.beautime.ui.theme.*
 import com.example.beautime.utils.PengelolaETiket
 import com.example.beautime.view.component.*
@@ -18,230 +19,171 @@ import com.example.beautime.viewmodel.PelangganViewModel
 import kotlinx.coroutines.*
 import java.io.File
 
+private data class HasilPdf(
+    val pesan: String,
+    val gambar: Bitmap? = null
+)
+
+// Penyimpanan yang berhasil tetap dilaporkan jika pratinjau gagal.
+private fun simpanDanBuka(
+    pdf: PengelolaETiket,
+    nama: String,
+    reservasi: ReservasiUi,
+    perbarui: Boolean
+): HasilPdf {
+    val file = pdf.simpan(nama, reservasi)
+    val hasil = if (perbarui) "diperbarui" else "disimpan"
+
+    return try {
+        HasilPdf("PDF berhasil $hasil dan dibuka.", pdf.baca(file))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        HasilPdf("PDF berhasil $hasil, tetapi gagal dibuka.")
+    }
+}
+
 @Composable
 fun EtiketScreen(
     vm: PelangganViewModel,
     kode: String?,
     selesai: () -> Unit
 ) {
-
     val pengguna = vm.akun ?: return
-
     val ctx = LocalContext.current
-
     val pdf = remember(pengguna.id_user) {
-
-        PengelolaETiket(
-            ctx.applicationContext,
-            pengguna.id_user
-        )
+        PengelolaETiket(ctx.applicationContext, pengguna.id_user)
     }
 
     val scope = rememberCoroutineScope()
+    val selesaiTerbaru by rememberUpdatedState(selesai)
+    var arsip by remember(pdf) { mutableStateOf(emptyList<File>()) }
+    var cari by remember(pdf) { mutableStateOf("") }
+    var gambar by remember(pdf) { mutableStateOf<Bitmap?>(null) }
+    var hapus by remember(pdf) { mutableStateOf<File?>(null) }
+    var sibuk by remember(pdf) { mutableStateOf(false) }
+    var gagalArsip by remember(pdf) { mutableStateOf(false) }
+    var versiArsip by remember(pdf) { mutableStateOf(0) }
 
-    var arsip by remember {
-        mutableStateOf(listOf<File>())
+    fun beriPesan(pesan: String) {
+        Toast.makeText(ctx, pesan, Toast.LENGTH_SHORT).show()
     }
 
-    var cari by remember {
-        mutableStateOf("")
+    // Memuat daftar saat halaman dibuka dan setelah isi folder berubah.
+    LaunchedEffect(pdf, versiArsip) {
+        try {
+            arsip = withContext(Dispatchers.IO) { pdf.daftar() }
+            gagalArsip = false
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            gagalArsip = true
+            beriPesan("Arsip e-tiket gagal dimuat.")
+        }
     }
 
-    var gambar by remember {
-        mutableStateOf<Bitmap?>(null)
-    }
-
-    var hapus by remember {
-        mutableStateOf<File?>(null)
-    }
-
-    var sibuk by remember {
-        mutableStateOf(false)
-    }
-
-    // Menjalankan operasi file lokal
     fun proses(
-        info: String,
-        aksi: () -> Bitmap?
+        pesanGagal: String,
+        ubahArsip: Boolean = false,
+        dariAntrean: Boolean = false,
+        aksi: () -> HasilPdf
     ) {
-
         if (sibuk) return
-
         sibuk = true
 
         scope.launch {
-
             try {
-
-                gambar = withContext(
-                    Dispatchers.IO
-                ) {
-
-                    aksi()
-                }
-
-                if (info.isNotEmpty()) {
-
-                    Toast.makeText(
-                        ctx,
-                        info,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-
+                val hasil = withContext(Dispatchers.IO) { aksi() }
+                gambar = hasil.gambar
+                beriPesan(hasil.pesan)
             } catch (e: CancellationException) {
-
                 throw e
-
             } catch (e: Exception) {
-
-                Toast.makeText(
-                    ctx,
-                    "Operasi PDF gagal.",
-                    Toast.LENGTH_SHORT
-                ).show()
-
+                beriPesan(pesanGagal)
             } finally {
-
-                arsip = withContext(
-                    Dispatchers.IO
-                ) {
-
-                    pdf.daftar()
-                }
-
                 sibuk = false
             }
+
+            if (ubahArsip) versiArsip++
+            if (dariAntrean) selesaiTerbaru()
         }
     }
 
-    val terpilih = vm.antrean.find {
-
-        it.nomor_antrean == kode
-    }
-
-    val aktif = terpilih ?: vm.aktif
-
-    // Membuka tiket dari halaman antrean
-    LaunchedEffect(kode) {
-
-        if (
-            terpilih != null &&
-            terpilih.status_booking != "Dibatalkan"
+    fun simpan(
+        reservasi: ReservasiUi,
+        perbarui: Boolean = false,
+        dariAntrean: Boolean = false
+    ) {
+        proses(
+            pesanGagal = if (perbarui) "PDF gagal diperbarui." else "PDF gagal disimpan.",
+            ubahArsip = true,
+            dariAntrean = dariAntrean
         ) {
-
-            proses("E-Tiket berhasil disimpan") {
-
-                pdf.baca(
-                    pdf.simpan(
-                        pengguna.nama,
-                        terpilih
-                    )
-                )
-            }
-
-            selesai()
-
-        } else {
-
-            arsip = withContext(
-                Dispatchers.IO
-            ) {
-
-                pdf.daftar()
-            }
+            simpanDanBuka(pdf, pengguna.nama, reservasi, perbarui)
         }
+    }
+
+    val terpilih = vm.antrean.find { it.nomor_antrean == kode }
+    val aktif = if (kode == null) vm.aktif else terpilih
+
+    // Tunggu sampai data tersedia sebelum menangani kode dari halaman Antrean.
+    LaunchedEffect(pdf, kode, terpilih, vm.sibuk, sibuk) {
+        if (kode == null || sibuk || vm.sibuk) return@LaunchedEffect
+
+        when {
+            terpilih == null -> {
+                beriPesan("Reservasi tidak ditemukan. Coba muat ulang Antrean.")
+                selesaiTerbaru()
+            }
+            terpilih.status_booking == "Dibatalkan" -> {
+                beriPesan("Reservasi sudah dibatalkan.")
+                selesaiTerbaru()
+            }
+            else -> simpan(terpilih, dariAntrean = true)
+        }
+    }
+
+    val hasilCari = arsip.filter {
+        it.nameWithoutExtension.contains(cari.trim(), ignoreCase = true)
     }
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
-
-        verticalArrangement =
-            Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-
         item {
-
             Panel(Beige) {
-
                 Text(
                     text = "Tersimpan di Memori Perangkat",
                     style = MaterialTheme.typography.titleSmall
                 )
-
-                Kecil(
-                    "PDF yang sudah tersimpan dapat dibaca tanpa koneksi internet."
-                )
+                Kecil("PDF yang sudah tersimpan dapat dibaca tanpa koneksi internet.")
             }
         }
 
         if (sibuk) {
-
-            item {
-
-                LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+            item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
         }
 
         if (aktif != null) {
-
             item {
-
                 Panel(Ink) {
-
-                    Kecil(
-                        "Nomor Antrean",
-                        Sand
-                    )
-
+                    Kecil("Nomor Antrean", Sand)
                     Text(
                         text = aktif.nomor_antrean,
                         style = MaterialTheme.typography.titleLarge
                     )
-
-                    Text(
-                        text = aktif.nama_layanan
-                    )
-
-                    Kecil(
-                        aktif.jadwal,
-                        Sand
-                    )
-
-                    Status(
-                        aktif.status_booking
-                    )
+                    Text(text = aktif.nama_layanan)
+                    Kecil(aktif.jadwal, Sand)
+                    Status(aktif.status_booking)
 
                     Button(
-
-                        enabled =
-                            !sibuk &&
-                                    aktif.status_booking != "Dibatalkan",
-
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Honey
-                        ),
-
+                        enabled = !sibuk && kode == null &&
+                                aktif.status_booking != "Dibatalkan",
+                        colors = ButtonDefaults.buttonColors(containerColor = Honey),
                         modifier = Modifier.fillMaxWidth(),
-
-                        onClick = {
-
-                            proses(
-                                "PDF berhasil disimpan"
-                            ) {
-
-                                pdf.baca(
-                                    pdf.simpan(
-                                        pengguna.nama,
-                                        aktif
-                                    )
-                                )
-                            }
-                        }
+                        onClick = { simpan(aktif) }
                     ) {
-
                         Text("Simpan dan Buka PDF")
                     }
                 }
@@ -249,187 +191,107 @@ fun EtiketScreen(
         }
 
         item {
-
-            Judul(
-                "Arsip E-Tiket",
-                "${arsip.size} berkas"
-            )
-
+            Judul("Arsip E-Tiket", "${arsip.size} berkas")
             OutlinedTextField(
                 value = cari,
-
-                onValueChange = {
-                    cari = it
-                },
-
+                onValueChange = { cari = it },
                 modifier = Modifier.fillMaxWidth(),
-
-                label = {
-                    Text("Cari nomor antrean")
-                },
-
+                label = { Text("Cari nomor antrean") },
                 singleLine = true
             )
         }
 
-        if (arsip.isEmpty()) {
-
+        if (gagalArsip) {
             item {
-
+                Kecil("Arsip e-tiket gagal dimuat.", Red)
+                TextButton(
+                    enabled = !sibuk,
+                    onClick = { versiArsip++ }
+                ) {
+                    Text("Coba lagi")
+                }
+            }
+        } else if (hasilCari.isEmpty() && !sibuk) {
+            item {
                 Kecil(
-                    "Belum ada E-Tiket yang tersimpan."
+                    if (arsip.isEmpty()) "Belum ada e-tiket yang tersimpan."
+                    else "Nomor antrean tidak ditemukan."
                 )
             }
         }
 
-        items(
-            arsip.filter {
-
-                it.name.contains(
-                    cari.trim(),
-                    ignoreCase = true
-                )
-            }
-        ) { file ->
-
-            Panel {
-
-                Text(
-                    text = file.name,
-                    style = MaterialTheme.typography.titleSmall
-                )
-
-                val reservasi = vm.antrean.find {
-
-                    it.nomor_antrean ==
-                            file.nameWithoutExtension
-                }
-
-                reservasi?.let {
-
-                    Kecil(
-                        "Status terakhir • ${it.status_booking}"
-                    )
-                }
-
-                Row {
-
-                    TextButton(
-                        enabled = !sibuk,
-
-                        onClick = {
-
-                            proses("PDF dibuka") {
-
-                                pdf.baca(file)
-                            }
-                        }
-                    ) {
-
-                        Text("Buka")
+        if (!gagalArsip) {
+            items(hasilCari, key = { it.name }) { file ->
+                Panel {
+                    Text(text = file.name, style = MaterialTheme.typography.titleSmall)
+                    val reservasi = vm.antrean.find {
+                        it.nomor_antrean == file.nameWithoutExtension
+                    }
+                    reservasi?.let {
+                        Kecil("Status terakhir • ${it.status_booking}")
                     }
 
-                    if (reservasi != null) {
-
+                    Row {
                         TextButton(
                             enabled = !sibuk,
-
                             onClick = {
-
-                                proses(
-                                    "PDF berhasil diperbarui"
-                                ) {
-
-                                    pdf.baca(
-                                        pdf.simpan(
-                                            pengguna.nama,
-                                            reservasi
-                                        )
-                                    )
+                                proses("PDF gagal dibuka. Periksa berkas e-tiket.") {
+                                    HasilPdf("PDF berhasil dibuka.", pdf.baca(file))
                                 }
                             }
                         ) {
-
-                            Text("Perbarui")
+                            Text("Buka")
                         }
-                    }
 
-                    TextButton(
-                        enabled = !sibuk,
-
-                        onClick = {
-                            hapus = file
+                        if (reservasi != null) {
+                            TextButton(
+                                enabled = !sibuk,
+                                onClick = { simpan(reservasi, perbarui = true) }
+                            ) {
+                                Text("Perbarui")
+                            }
                         }
-                    ) {
 
-                        Text(
-                            "Hapus",
-                            color = Red
-                        )
+                        TextButton(
+                            enabled = !sibuk,
+                            onClick = { hapus = file }
+                        ) {
+                            Text("Hapus", color = Red)
+                        }
                     }
                 }
             }
         }
     }
 
-    // Konfirmasi hapus arsip
     hapus?.let { file ->
-
         Konfirmasi(
             "Hapus PDF?",
-
             "Reservasi tetap ada di server.",
-
             "Hapus",
-
             { hapus = null }
-
         ) {
-
             hapus = null
-
-            proses("PDF berhasil dihapus") {
-
+            proses("PDF gagal dihapus.", ubahArsip = true) {
                 check(file.delete())
-
-                null
+                HasilPdf("PDF berhasil dihapus.")
             }
         }
     }
 
-    // Preview E-Tiket
     gambar?.let { bitmap ->
-
         AlertDialog(
-
-            onDismissRequest = {
-                gambar = null
-            },
-
-            title = {
-
-                Text("E-Tiket Offline")
-            },
-
+            onDismissRequest = { gambar = null },
+            title = { Text("E-Tiket Offline") },
             text = {
-
                 Image(
                     bitmap = bitmap.asImageBitmap(),
-
                     contentDescription = "Tiket salon",
-
                     modifier = Modifier.fillMaxWidth()
                 )
             },
-
             confirmButton = {
-
-                TextButton(
-                    onClick = {
-                        gambar = null
-                    }
-                ) {
-
+                TextButton(onClick = { gambar = null }) {
                     Text("Tutup")
                 }
             }
