@@ -177,6 +177,7 @@ fun AntreanScreen(
                                 enabled = !vm.sibuk,
 
                                 onClick = {
+                                    vm.pesan = ""
                                     batal = r
                                 }
                             ) {
@@ -203,28 +204,42 @@ fun AntreanScreen(
     }
 
     batal?.let { r ->
+        val terbaru = vm.antrean.find { it.id_booking == r.id_booking }
+        val bolehBatal = !vm.admin && terbaru != null && terbaru.bisaBatal &&
+                terbaru.id_user == vm.akun?.id_user
 
-        Konfirmasi(
-            "Batalkan pesanan?",
-
-            "${r.nomor_antrean} • ${r.jadwal}",
-
-            "Ya, batalkan",
-
-            { batal = null }
-
-        ) {
-
-            vm.tulis(
-                "booking",
-                "hapus",
-
-                mapOf(
-                    "id_booking" to r.id_booking
-                )
-            )
-
-            batal = null
-        }
+        AlertDialog(
+            onDismissRequest = { if (!vm.sibuk) batal = null },
+            title = { Text("Batalkan pesanan?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${r.nomor_antrean} • ${r.jadwal}")
+                    if (vm.sibuk) {
+                        LinearProgressIndicator()
+                        Text("Memproses permintaan…")
+                    }
+                    if (vm.pesan.isNotBlank()) {
+                        Text(vm.pesan, color = Red)
+                    }
+                    if (!bolehBatal && !vm.sibuk) {
+                        Text("Reservasi tidak lagi dapat dibatalkan.")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !vm.sibuk && bolehBatal,
+                    onClick = {
+                        vm.batalkanReservasi(r.id_booking) { batal = null }
+                    }
+                ) { Text("Ya, batalkan") }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !vm.sibuk,
+                    onClick = { batal = null }
+                ) { Text("Tutup") }
+            }
+        )
     }
 }

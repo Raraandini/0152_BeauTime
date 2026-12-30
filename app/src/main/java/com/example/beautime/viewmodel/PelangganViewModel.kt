@@ -484,6 +484,34 @@ class PelangganViewModel(
         }
     }
 
+    // Membatalkan reservasi milik pelanggan setelah validasi ulang.
+    fun batalkanReservasi(id: Int, berhasil: () -> Unit) = kerja {
+        val pengguna = akun
+        val r = antrean.find { it.id_booking == id }
+        if (pengguna == null || pengguna.role != "pelanggan" || r == null ||
+            r.id_user != pengguna.id_user || !r.bisaBatal
+        ) {
+            pesan = "Reservasi tidak dapat dibatalkan. Muat ulang Antrean."
+            bacaData()
+            return@kerja
+        }
+
+        val hasil = try {
+            repo.tulis("booking", "hapus", mapOf("id_booking" to id))
+        } catch (e: GagalApi) {
+            pesan = e.message ?: "Pembatalan gagal."
+            if (e.kode in listOf(404, 409)) bacaData()
+            return@kerja
+        } catch (e: IOException) {
+            pesan = "Hasil pembatalan belum diketahui. Muat ulang Antrean sebelum mencoba lagi."
+            bacaData()
+            return@kerja
+        }
+        pesan = hasil.message ?: "Reservasi berhasil dibatalkan."
+        berhasil()
+        bacaData()
+    }
+
     // Operasi CRUD
     fun tulis(
         bagian: String,
