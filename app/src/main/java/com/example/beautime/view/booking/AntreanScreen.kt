@@ -81,6 +81,10 @@ fun AntreanScreen(
             )
         }
 
+        if (vm.pesanSinkron.isNotBlank()) {
+            item { Kecil(vm.pesanSinkron, Red) }
+        }
+
         if (hasil.isEmpty()) {
 
             item {

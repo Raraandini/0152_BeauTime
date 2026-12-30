@@ -145,12 +145,12 @@ fun DialogReservasi(
 
     val hari = r.hari
 
-    var kalender by remember(r) {
+    var kalender by remember(l.id_layanan, hari) {
 
         mutableStateOf(false)
     }
 
-    var id by remember(r) {
+    var id by remember(l.id_layanan, hari) {
 
         mutableStateOf<Int?>(null)
     }
@@ -176,6 +176,8 @@ fun DialogReservasi(
 
             pilih = {
 
+                kalender = false
+                id = null
                 vm.cariJam(it)
             }
         )
@@ -192,6 +194,10 @@ fun DialogReservasi(
     val pilihan = jam.find {
 
         it.id_jadwal == id
+    }
+
+    LaunchedEffect(jam.map { it.id_jadwal }, id) {
+        if (id != null && jam.none { it.id_jadwal == id }) id = null
     }
 
     AlertDialog(
@@ -270,6 +276,10 @@ fun DialogReservasi(
                     Text(
                         text = hari.format(formatHari)
                     )
+                }
+
+                if (vm.pesanSinkron.isNotBlank()) {
+                    Kecil(vm.pesanSinkron, Red)
                 }
 
                 // Pesan kesalahan

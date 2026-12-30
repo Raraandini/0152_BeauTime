@@ -37,6 +37,11 @@ class PelangganViewModel(
     var sibuk by mutableStateOf(false)
         private set
 
+    private var generasi = 0L
+
+    var pesanSinkron by mutableStateOf("")
+        private set
+
     var pesan by mutableStateOf("")
 
     var baruDaftar by mutableStateOf(false)
@@ -81,6 +86,7 @@ class PelangganViewModel(
 
     private fun bersih() {
 
+        pesanSinkron = ""
         reservasi = null
         filterAdmin = null
         akun = null
@@ -97,6 +103,7 @@ class PelangganViewModel(
 
         if (sibuk) return
 
+        generasi++
         sibuk = true
         pesan = ""
 
@@ -154,6 +161,61 @@ class PelangganViewModel(
             if (akun != null) {
 
                 bacaData()
+            }
+        }
+    }
+
+    // Polling ringan selama ViewModel aktif; tidak mengubah status loading CRUD.
+    init {
+        viewModelScope.launch {
+            while (isActive) {
+                delay(15_000L)
+                if (!sibuk && akun != null) sinkronOtomatis()
+            }
+        }
+    }
+
+    private suspend fun sinkronOtomatis() {
+        val pengguna = akun ?: return
+        val versi = generasi
+        fun masihSama() = !sibuk && generasi == versi &&
+                akun?.id_user == pengguna.id_user && akun?.role == pengguna.role
+
+        try {
+            val semua = repo.booking()
+            if (!masihSama()) return
+            if (pengguna.role == "pelanggan" && semua.any { it.id_user == null }) {
+                throw GagalApi(0, "Respons booking perlu id_user.")
+            }
+            antrean = semua.filter {
+                pengguna.role == "admin" || it.id_user == pengguna.id_user
+            }
+
+            if (pengguna.role == "admin") {
+                val tanggal = filterAdmin
+                val baru = repo.jadwal(tanggal)
+                if (!masihSama() || filterAdmin != tanggal) return
+                slot = baru
+            } else {
+                val form = reservasi
+                val hari = form?.hari
+                if (form != null && hari != null) {
+                    val baru = repo.jamTersedia(hari, form.layanan)
+                    if (!masihSama() || reservasi !== form) return
+                    reservasi = FormReservasi(form.layanan, hari, baru)
+                }
+            }
+            if (masihSama()) pesanSinkron = ""
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SesiHabis) {
+            if (masihSama()) {
+                bersih()
+                pesan = "Sesi berakhir. Masuk kembali."
+            }
+        } catch (e: Exception) {
+            if (masihSama()) {
+                pesanSinkron = "Pembaruan otomatis gagal. Data terakhir ditampilkan."
             }
         }
     }
