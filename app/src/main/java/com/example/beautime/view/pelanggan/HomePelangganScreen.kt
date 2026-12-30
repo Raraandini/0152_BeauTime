@@ -602,6 +602,8 @@ private fun FormAdmin(
         mutableStateOf("")
     }
 
+    var sudahKirim by remember { mutableStateOf(false) }
+
     val modul = if (jadwal) {
 
         "jadwal"
@@ -612,6 +614,9 @@ private fun FormAdmin(
     }
 
     fun simpan() {
+        if (vm.sibuk) return
+        galat = ""
+        sudahKirim = false
 
         val data = mutableMapOf<String, Any>()
 
@@ -714,20 +719,13 @@ private fun FormAdmin(
             data["durasi_menit"] = menit
         }
 
+        sudahKirim = true
         vm.tulis(
-
-            modul,
-
-            if (id == 0) {
-                "tambah"
-            } else {
-                "ubah"
-            },
-
-            data
+            bagian = modul,
+            aksi = if (id == 0) "tambah" else "ubah",
+            data = data,
+            berhasil = { tutup() }
         )
-
-        tutup()
     }
 
     // Kalender untuk admin saat menambah jadwal
@@ -759,7 +757,7 @@ private fun FormAdmin(
 
     AlertDialog(
 
-        onDismissRequest = tutup,
+        onDismissRequest = { if (!vm.sibuk) tutup() },
 
         containerColor = Cream,
 
@@ -806,7 +804,7 @@ private fun FormAdmin(
                             },
 
                             modifier = Modifier.fillMaxWidth(),
-
+                            enabled = !vm.sibuk,
                             shape = sudut
 
                         ) {
@@ -839,6 +837,7 @@ private fun FormAdmin(
 
                             shape = sudut,
 
+                            enabled = !vm.sibuk,
                             singleLine = jadwal || i != 1
                         )
                     }
@@ -851,6 +850,7 @@ private fun FormAdmin(
                         Checkbox(
 
                             checked = buka,
+                            enabled = !vm.sibuk,
 
                             onCheckedChange = {
 
@@ -865,12 +865,13 @@ private fun FormAdmin(
                     }
                 }
 
-                if (galat.isNotBlank()) {
-
-                    Kecil(
-                        galat,
-                        Red
-                    )
+                if (vm.sibuk && sudahKirim) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Kecil("Sedang menyimpan data...")
+                } else if (galat.isNotBlank()) {
+                    Kecil(galat, Red)
+                } else if (sudahKirim && vm.pesan.isNotBlank()) {
+                    Kecil(vm.pesan, Red)
                 }
             }
         },
@@ -898,7 +899,8 @@ private fun FormAdmin(
 
             TextButton(
 
-                onClick = tutup
+                onClick = tutup,
+                enabled = !vm.sibuk
 
             ) {
 

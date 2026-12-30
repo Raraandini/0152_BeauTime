@@ -488,7 +488,8 @@ class PelangganViewModel(
     fun tulis(
         bagian: String,
         aksi: String,
-        data: Isian
+        data: Isian,
+        berhasil: () -> Unit = {}
     ) = kerja {
 
         val hasil = try {
@@ -520,6 +521,7 @@ class PelangganViewModel(
         pesan = hasil.message
             ?: "Berhasil disimpan."
 
+        berhasil()
         bacaData()
     }
 
