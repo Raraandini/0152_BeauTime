@@ -1,5 +1,6 @@
 package com.example.beautime.view.auth
 
+import android.util.Patterns
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -10,11 +11,115 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.unit.dp
 import com.example.beautime.ui.theme.*
 import com.example.beautime.view.component.*
 import com.example.beautime.viewmodel.PelangganViewModel
+
+private data class KesalahanAuth(
+    val nama: String?,
+    val hp: String?,
+    val email: String?,
+    val sandi: String?,
+    val ulang: String?
+) {
+    val valid: Boolean
+        get() = nama == null && hp == null && email == null &&
+                sandi == null && ulang == null
+}
+
+// Kolom khusus registrasi tidak ikut menentukan validitas form login.
+private fun validasiAuth(
+    daftar: Boolean,
+    nama: String,
+    hp: String,
+    email: String,
+    sandi: String,
+    ulang: String,
+    nomorHpValid: (String) -> Boolean
+): KesalahanAuth {
+    val mail = email.trim().lowercase()
+
+    return KesalahanAuth(
+        nama = when {
+            !daftar -> null
+            nama.isBlank() -> "Nama lengkap wajib diisi."
+            nama.trim().length > 100 -> "Nama lengkap maksimal 100 karakter."
+            else -> null
+        },
+        hp = when {
+            !daftar -> null
+            hp.isBlank() -> "Nomor HP wajib diisi."
+            !nomorHpValid(hp) -> "Gunakan 10–15 digit. Tanda + boleh di awal."
+            else -> null
+        },
+        email = when {
+            mail.isEmpty() -> "Email wajib diisi."
+            mail.length > 100 -> "Email maksimal 100 karakter."
+            !Patterns.EMAIL_ADDRESS.matcher(mail).matches() ->
+                "Format email tidak valid."
+            else -> null
+        },
+        sandi = when {
+            sandi.isBlank() -> "Kata sandi wajib diisi."
+            '\u0000' in sandi -> "Kata sandi mengandung karakter tidak valid."
+            daftar && sandi.codePointCount(0, sandi.length) < 6 ->
+                "Kata sandi minimal 6 karakter."
+            sandi.toByteArray().size > 72 -> "Kata sandi maksimal 72 byte."
+            else -> null
+        },
+        ulang = when {
+            !daftar -> null
+            ulang.isBlank() -> "Konfirmasi kata sandi wajib diisi."
+            sandi != ulang -> "Konfirmasi kata sandi berbeda."
+            else -> null
+        }
+    )
+}
+
+@Composable
+private fun KolomAuth(
+    label: String,
+    nilai: String,
+    pesan: String?,
+    aktif: Boolean,
+    ubah: (String) -> Unit,
+    jenis: KeyboardType = KeyboardType.Text,
+    mode: VisualTransformation = VisualTransformation.None,
+    ikon: @Composable (() -> Unit)? = null
+) {
+    var fokus by remember { mutableStateOf(false) }
+    var disentuh by remember { mutableStateOf(false) }
+
+    // Jangan tampilkan peringatan pada kolom kosong saat layar baru dibuka.
+    val peringatan = if (disentuh || nilai.isNotEmpty()) pesan else null
+
+    OutlinedTextField(
+        value = nilai,
+        onValueChange = {
+            disentuh = true
+            ubah(it)
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .onFocusChanged {
+                if (fokus && !it.isFocused) disentuh = true
+                fokus = it.isFocused
+            },
+        enabled = aktif,
+        label = { Text(label) },
+        isError = peringatan != null,
+        supportingText = if (peringatan != null) {
+            { Text(text = peringatan, color = Red) }
+        } else null,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = jenis),
+        visualTransformation = mode,
+        trailingIcon = ikon
+    )
+}
 
 @Composable
 fun AuthScreen(
@@ -22,36 +127,29 @@ fun AuthScreen(
     daftar: Boolean,
     ganti: () -> Unit
 ) {
+    var nama by rememberSaveable(daftar) { mutableStateOf("") }
+    var hp by rememberSaveable(daftar) { mutableStateOf("") }
+    var email by rememberSaveable(daftar) { mutableStateOf("") }
 
-    var nama by rememberSaveable {
-        mutableStateOf("")
-    }
-
-    var hp by rememberSaveable {
-        mutableStateOf("")
-    }
-
-    var email by rememberSaveable {
-        mutableStateOf("")
-    }
-
-    var sandi by remember {
-        mutableStateOf("")
-    }
-
-    var ulang by remember {
-        mutableStateOf("")
-    }
-
-    var lihat by remember {
-        mutableStateOf(false)
-    }
+    // Hindari menyimpan kata sandi ke saved instance state.
+    var sandi by remember(daftar) { mutableStateOf("") }
+    var ulang by remember(daftar) { mutableStateOf("") }
+    var lihat by remember(daftar) { mutableStateOf(false) }
 
     val mode = if (lihat) {
         VisualTransformation.None
     } else {
         PasswordVisualTransformation()
     }
+
+    val salah = validasiAuth(
+        daftar, nama, hp, email, sandi, ulang, vm::nomorHpValid
+    )
+    val siap = !vm.sibuk
+    // HostNavigasi menampilkan vm.pesan untuk respons API dan gangguan koneksi.
+    val emailTerdaftar = daftar && vm.pesan.trim().removeSuffix(".")
+        .equals("Email sudah terdaftar", ignoreCase = true)
+    val bisaKirim = siap && salah.valid && !emailTerdaftar
 
     Column(
         modifier = Modifier
@@ -60,10 +158,7 @@ fun AuthScreen(
             .padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-
-        Spacer(
-            modifier = Modifier.height(20.dp)
-        )
+        Spacer(modifier = Modifier.height(20.dp))
 
         Icon(
             imageVector = Icons.Outlined.Spa,
@@ -78,167 +173,114 @@ fun AuthScreen(
         )
 
         Kecil(
-            if (daftar) {
-                "Buat akun pelanggan untuk memesan perawatan."
-            } else {
-                "Masuk untuk melihat jadwal dan antreanmu."
-            }
+            if (daftar) "Buat akun pelanggan untuk memesan perawatan."
+            else "Masuk untuk melihat jadwal dan antreanmu."
         )
 
         Panel {
-
-            Judul(
-                if (daftar) {
-                    "Daftar akun"
-                } else {
-                    "Selamat datang"
-                }
-            )
+            Judul(if (daftar) "Daftar akun" else "Selamat datang")
+            Kecil("Semua kolom wajib diisi.")
 
             if (daftar) {
-
-                OutlinedTextField(
-                    value = nama,
-                    onValueChange = {
-                        nama = it
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = {
-                        Text("Nama lengkap")
-                    },
-                    singleLine = true
+                KolomAuth(
+                    label = "Nama lengkap",
+                    nilai = nama,
+                    pesan = salah.nama,
+                    aktif = siap,
+                    ubah = { nama = it }
                 )
 
-                OutlinedTextField(
-                    value = hp,
-                    onValueChange = {
-                        hp = it
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = {
-                        Text("Nomor HP")
-                    },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Phone
-                    )
+                KolomAuth(
+                    label = "Nomor HP",
+                    nilai = hp,
+                    pesan = salah.hp,
+                    aktif = siap,
+                    ubah = { hp = it },
+                    jenis = KeyboardType.Phone
                 )
             }
 
-            OutlinedTextField(
-                value = email,
-                onValueChange = {
+            KolomAuth(
+                label = "Email",
+                nilai = email,
+                pesan = salah.email ?: if (emailTerdaftar) {
+                    "Email sudah terdaftar. Gunakan email lain atau masuk."
+                } else null,
+                aktif = siap,
+                ubah = {
+                    if (emailTerdaftar) vm.pesan = ""
                     email = it
                 },
-                modifier = Modifier.fillMaxWidth(),
-                label = {
-                    Text("Email")
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Email
-                )
+                jenis = KeyboardType.Email
             )
 
-            OutlinedTextField(
-                value = sandi,
-                onValueChange = {
-                    sandi = it
-                },
-                modifier = Modifier.fillMaxWidth(),
-                label = {
-                    Text("Kata sandi")
-                },
-                singleLine = true,
-                visualTransformation = mode,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password
-                ),
-                trailingIcon = {
-
+            KolomAuth(
+                label = "Kata sandi",
+                nilai = sandi,
+                pesan = salah.sandi,
+                aktif = siap,
+                ubah = { sandi = it },
+                jenis = KeyboardType.Password,
+                mode = mode,
+                ikon = {
                     TextButton(
-                        onClick = {
-                            lihat = !lihat
-                        }
+                        enabled = siap,
+                        onClick = { lihat = !lihat }
                     ) {
-
-                        Text(
-                            if (lihat) "Tutup" else "Lihat"
-                        )
+                        Text(if (lihat) "Tutup" else "Lihat")
                     }
                 }
             )
 
             if (daftar) {
-
-                OutlinedTextField(
-                    value = ulang,
-                    onValueChange = {
-                        ulang = it
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = {
-                        Text("Konfirmasi kata sandi")
-                    },
-                    singleLine = true,
-                    visualTransformation = mode,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password
-                    )
+                KolomAuth(
+                    label = "Konfirmasi kata sandi",
+                    nilai = ulang,
+                    pesan = salah.ulang,
+                    aktif = siap,
+                    ubah = { ulang = it },
+                    jenis = KeyboardType.Password,
+                    mode = mode
                 )
             }
 
-            Spacer(
-                modifier = Modifier.height(8.dp)
-            )
+            Spacer(modifier = Modifier.height(8.dp))
 
             Button(
                 onClick = {
-
-                    vm.autentikasi(
-                        daftar,
-                        nama,
-                        hp,
-                        email,
-                        sandi,
-                        ulang
-                    )
+                    vm.autentikasi(daftar, nama, hp, email, sandi, ulang)
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                enabled = !vm.sibuk,
+                enabled = bisaKirim,
                 shape = sudut
             ) {
-
                 Text(
-                    if (daftar) "Daftar" else "Masuk"
+                    when {
+                        vm.sibuk -> "Memproses…"
+                        daftar -> "Daftar"
+                        else -> "Masuk"
+                    }
                 )
             }
         }
 
         TextButton(
             onClick = ganti,
-            enabled = !vm.sibuk
+            enabled = siap
         ) {
-
             Text(
-                if (daftar) {
-                    "Sudah punya akun? Masuk"
-                } else {
-                    "Belum punya akun? Daftar"
-                }
+                if (daftar) "Sudah punya akun? Masuk"
+                else "Belum punya akun? Daftar"
             )
         }
 
-        // Hanya tampil pada build debug
         if (com.example.beautime.BuildConfig.DEBUG) {
-
             TextButton(
                 onClick = vm::cek,
-                enabled = !vm.sibuk
+                enabled = siap
             ) {
-
                 Text("Cek koneksi API")
             }
         }
